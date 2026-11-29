@@ -131,20 +131,14 @@ class LiveGraph:
         self.close()
 
     def _settle(self, wait: float) -> None:
-        """Give discovery time to fill the graph cache; stop early once stable."""
+        """Give DDS discovery time to fill the graph cache.
+
+        Discovery is asynchronous and an empty graph looks "stable", so we
+        always spin for the full ``wait`` before reading the graph.
+        """
         deadline = time.monotonic() + max(wait, 0.0)
-        last: Optional[Tuple] = None
-        stable_since = time.monotonic()
         while time.monotonic() < deadline:
             self.rclpy.spin_once(self.node, timeout_sec=0.1)
-            current = (
-                tuple(sorted(self.node.get_node_names_and_namespaces())),
-                tuple(sorted(n for n, _ in self.node.get_topic_names_and_types())),
-            )
-            if current != last:
-                last, stable_since = current, time.monotonic()
-            elif time.monotonic() - stable_since >= min(1.0, wait / 2):
-                break
 
     # -- graph queries ---------------------------------------------------
     def _visible(self, name: str) -> bool:
@@ -272,6 +266,8 @@ class LiveGraph:
                     counts[who] = counts.get(who, 0) + 1
                     key = who if counts[who] == 1 else f"{who}#{counts[who]}"
                     entry[role][key] = qos_to_dict(info.qos_profile)
+            if not entry["publishers"] and not entry["subscribers"]:
+                continue  # only our own capture node uses it (e.g. /parameter_events)
             topics[topic] = entry
 
         try:

@@ -9,7 +9,7 @@ description = "Save a live ROS 2 system (nodes, topics, QoS, parameters) to one 
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "fitzyracing1" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["PyYAML>=5.3"]
 keywords = ["ros2", "ros", "robotics", "snapshot", "diff", "parameters", "qos"]
 classifiers = [

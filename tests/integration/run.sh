@@ -11,7 +11,10 @@ export PIP_BREAK_SYSTEM_PACKAGES=1 DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq "ros-${ROS_DISTRO}-demo-nodes-cpp" "ros-${ROS_DISTRO}-action-tutorials-cpp" \
   python3-pip python3-pytest python3-yaml >/dev/null
+# Ubuntu 22.04's pip 22.0 mis-builds PEP 621 projects (installs "UNKNOWN"); upgrade it there.
+if [ "$ROS_DISTRO" = "humble" ]; then python3 -m pip install -q -U pip; fi
 python3 -m pip install -q --no-deps .
+python3 -c "import ros2_snapshot; print('installed ros2_snapshot', ros2_snapshot.__version__)"
 
 set +u
 # shellcheck disable=SC1090
