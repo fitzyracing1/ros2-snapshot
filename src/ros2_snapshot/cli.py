@@ -107,7 +107,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
         to_set = [i for i in items if i.status == SET]
         for item in items:
             if item.status != SAME:
-                print(("would set " if item.status == SET and not args.execute else "") + item.describe())
+                prefix = ("setting " if args.execute else "would set ") if item.status == SET else ""
+                print(prefix + item.describe())
         print(f"{len(to_set)} parameter(s) differ from the snapshot.")
         if not args.execute:
             if to_set:

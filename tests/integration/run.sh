@@ -47,7 +47,7 @@ param() {
 start "$LIB/demo_nodes_cpp/talker" >/dev/null
 LISTENER=$(start "$LIB/demo_nodes_cpp/listener")
 start "$LIB/demo_nodes_cpp/parameter_blackboard" --ros-args -p robot_speed:=1.0 -p mode:=auto >/dev/null
-start "$LIB/action_tutorials_cpp/fibonacci_action_server" >/dev/null
+FIB=$(start "$LIB/action_tutorials_cpp/fibonacci_action_server")
 sleep 5
 
 echo "== save twice: must be identical =="
@@ -76,6 +76,8 @@ PY
 echo "== change the system =="
 kill "$LISTENER"
 start "$LIB/demo_nodes_cpp/listener_best_effort" >/dev/null
+kill "$FIB"
+start "$LIB/demo_nodes_cpp/talker" --ros-args -r __node:=status_talker -r chatter:=robot_status >/dev/null
 param set /parameter_blackboard robot_speed 2.5
 param set /parameter_blackboard mode manual
 sleep 4
@@ -92,6 +94,9 @@ set -e
 grep -q '/parameter_blackboard param robot_speed: 1.0 -> 2.5' "$OUT/diff.txt" || fail "param change not reported"
 grep -q '/parameter_blackboard param mode: "auto" -> "manual"' "$OUT/diff.txt" || fail "string param change not reported"
 grep -q 'best_effort' "$OUT/diff.txt" || fail "QoS / best-effort listener change not reported"
+grep -q 'node /status_talker added' "$OUT/diff.txt" || fail "added node not reported"
+grep -q 'node /fibonacci_action_server removed' "$OUT/diff.txt" || fail "removed node not reported"
+grep -q 'topic /robot_status added' "$OUT/diff.txt" || fail "added topic not reported"
 
 echo "== apply: dry run then execute =="
 ros2-snapshot apply "$OUT/before.yaml" --node /parameter_blackboard | tee "$OUT/apply-dry.txt"
