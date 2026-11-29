@@ -1,0 +1,30 @@
+name: demo snapshots (experiment)
+on:
+  push:
+    branches: [experiments/demo-snapshots]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snap:
+    name: ${{ matrix.demo }} on ${{ matrix.distro }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: ros:${{ matrix.distro }}
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [humble, jazzy]
+        demo: [nav2, moveit]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run demo and capture snapshots
+        shell: bash
+        env:
+          OUT: ${{ github.workspace }}/out
+        run: experiments/demo.sh ${{ matrix.demo }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.demo }}-${{ matrix.distro }}
+          path: out/
