@@ -10,12 +10,12 @@ Tested in CI against live demo nodes on **ROS 2 Humble and Jazzy**. The diff log
 
 ## Install
 
-Not on PyPI yet. Install from GitHub into the same Python environment as your ROS 2 install:
+Install from PyPI into the same Python environment as your ROS 2 install:
 
 ```bash
 source /opt/ros/jazzy/setup.bash       # or humble, etc.
-pip install git+https://github.com/fitzyracing1/ros2-snapshot
-# On Ubuntu 24.04 system Python you may need: pip install --break-system-packages ...
+pip install ros2-snapshot
+# On Ubuntu 24.04 system Python you may need: pip install --break-system-packages ros2-snapshot
 ```
 
 `save` and `apply` need `rclpy` (from your sourced ROS 2 setup). `diff` only needs Python and PyYAML, so you can compare snapshots on any machine, including a laptop without ROS.
@@ -37,7 +37,7 @@ ros2-snapshot diff good.yaml broken.yaml
 
 ### Example
 
-The two files in [`examples/`](examples/) were captured by this repo's CI on ROS 2 Jazzy (see [`tests/integration/run.sh`](tests/integration/run.sh)): `before.yaml` with `talker`, `listener`, `parameter_blackboard` and `fibonacci_action_server` running; `after.yaml` after swapping the listener for `listener_best_effort`, stopping the action server, starting a second talker and changing two parameters. Running
+The two files in [`examples/`](https://github.com/fitzyracing1/ros2-snapshot/tree/main/examples) were captured by this repo's CI on ROS 2 Jazzy (see [`tests/integration/run.sh`](https://github.com/fitzyracing1/ros2-snapshot/blob/main/tests/integration/run.sh)): `before.yaml` with `talker`, `listener`, `parameter_blackboard` and `fibonacci_action_server` running; `after.yaml` after swapping the listener for `listener_best_effort`, stopping the action server, starting a second talker and changing two parameters. Running
 
 ```bash
 ros2-snapshot diff examples/before.yaml examples/after.yaml
@@ -192,7 +192,7 @@ topics:
 snapshot_version: 1
 ```
 
-(Excerpt of [`examples/before.yaml`](examples/before.yaml); a few keys trimmed here for space.)
+(Excerpt of [`examples/before.yaml`](https://github.com/fitzyracing1/ros2-snapshot/blob/main/examples/before.yaml); a few keys trimmed here for space.)
 
 - **Every node**: all parameters (via the node's parameter services), publishers, subscribers, services, service clients, action servers and action clients, each with message types.
 - **Every topic**: types, and the QoS of every publisher and subscriber endpoint as reported by DDS discovery.
@@ -219,4 +219,4 @@ The diff, formatting, snapshot I/O and `apply` planning code is pure Python and 
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/fitzyracing1/ros2-snapshot/blob/main/LICENSE).

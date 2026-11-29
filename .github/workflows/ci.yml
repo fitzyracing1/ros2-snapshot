@@ -25,6 +25,24 @@ jobs:
       - run: python -m pip install -e '.[test]'
       - run: python -m pytest -q --ignore=tests/integration
 
+  package:
+    name: build + twine check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - name: Smoke-test the built wheel
+        run: |
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/pip install dist/*.whl
+          /tmp/wheel-venv/bin/ros2-snapshot --version
+          /tmp/wheel-venv/bin/ros2-snapshot diff examples/before.yaml examples/after.yaml || test $? -eq 1
+
   ros:
     name: live ROS 2 integration (${{ matrix.distro }})
     runs-on: ubuntu-latest
