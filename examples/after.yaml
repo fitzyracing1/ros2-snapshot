@@ -1,0 +1,309 @@
+metadata:
+  created: '2026-11-29T06:53:53Z'
+  hostname: 427eb3512ba0
+  rmw_implementation: rmw_fastrtps_cpp
+  ros_distro: jazzy
+  ros_domain_id: 0
+  tool_version: 0.1.0
+nodes:
+  /listener:
+    action_clients: {}
+    action_servers: {}
+    parameters:
+      qos_overrides./parameter_events.publisher.depth: 1000
+      qos_overrides./parameter_events.publisher.durability: volatile
+      qos_overrides./parameter_events.publisher.history: keep_last
+      qos_overrides./parameter_events.publisher.reliability: reliable
+      start_type_description_service: true
+      use_sim_time: false
+    publishers:
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+      /rosout:
+      - rcl_interfaces/msg/Log
+    service_clients: {}
+    services:
+      /listener/describe_parameters:
+      - rcl_interfaces/srv/DescribeParameters
+      /listener/get_parameter_types:
+      - rcl_interfaces/srv/GetParameterTypes
+      /listener/get_parameters:
+      - rcl_interfaces/srv/GetParameters
+      /listener/get_type_description:
+      - type_description_interfaces/srv/GetTypeDescription
+      /listener/list_parameters:
+      - rcl_interfaces/srv/ListParameters
+      /listener/set_parameters:
+      - rcl_interfaces/srv/SetParameters
+      /listener/set_parameters_atomically:
+      - rcl_interfaces/srv/SetParametersAtomically
+    subscribers:
+      /chatter:
+      - std_msgs/msg/String
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+  /parameter_blackboard:
+    action_clients: {}
+    action_servers: {}
+    parameters:
+      mode: manual
+      qos_overrides./parameter_events.publisher.depth: 1000
+      qos_overrides./parameter_events.publisher.durability: volatile
+      qos_overrides./parameter_events.publisher.history: keep_last
+      qos_overrides./parameter_events.publisher.reliability: reliable
+      robot_speed: 2.5
+      start_type_description_service: true
+      use_sim_time: false
+    publishers:
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+      /rosout:
+      - rcl_interfaces/msg/Log
+    service_clients: {}
+    services:
+      /parameter_blackboard/describe_parameters:
+      - rcl_interfaces/srv/DescribeParameters
+      /parameter_blackboard/get_parameter_types:
+      - rcl_interfaces/srv/GetParameterTypes
+      /parameter_blackboard/get_parameters:
+      - rcl_interfaces/srv/GetParameters
+      /parameter_blackboard/get_type_description:
+      - type_description_interfaces/srv/GetTypeDescription
+      /parameter_blackboard/list_parameters:
+      - rcl_interfaces/srv/ListParameters
+      /parameter_blackboard/set_parameters:
+      - rcl_interfaces/srv/SetParameters
+      /parameter_blackboard/set_parameters_atomically:
+      - rcl_interfaces/srv/SetParametersAtomically
+    subscribers:
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+  /status_talker:
+    action_clients: {}
+    action_servers: {}
+    parameters:
+      qos_overrides./parameter_events.publisher.depth: 1000
+      qos_overrides./parameter_events.publisher.durability: volatile
+      qos_overrides./parameter_events.publisher.history: keep_last
+      qos_overrides./parameter_events.publisher.reliability: reliable
+      start_type_description_service: true
+      use_sim_time: false
+    publishers:
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+      /robot_status:
+      - std_msgs/msg/String
+      /rosout:
+      - rcl_interfaces/msg/Log
+    service_clients: {}
+    services:
+      /status_talker/describe_parameters:
+      - rcl_interfaces/srv/DescribeParameters
+      /status_talker/get_parameter_types:
+      - rcl_interfaces/srv/GetParameterTypes
+      /status_talker/get_parameters:
+      - rcl_interfaces/srv/GetParameters
+      /status_talker/get_type_description:
+      - type_description_interfaces/srv/GetTypeDescription
+      /status_talker/list_parameters:
+      - rcl_interfaces/srv/ListParameters
+      /status_talker/set_parameters:
+      - rcl_interfaces/srv/SetParameters
+      /status_talker/set_parameters_atomically:
+      - rcl_interfaces/srv/SetParametersAtomically
+    subscribers:
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+  /talker:
+    action_clients: {}
+    action_servers: {}
+    parameters:
+      qos_overrides./parameter_events.publisher.depth: 1000
+      qos_overrides./parameter_events.publisher.durability: volatile
+      qos_overrides./parameter_events.publisher.history: keep_last
+      qos_overrides./parameter_events.publisher.reliability: reliable
+      start_type_description_service: true
+      use_sim_time: false
+    publishers:
+      /chatter:
+      - std_msgs/msg/String
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+      /rosout:
+      - rcl_interfaces/msg/Log
+    service_clients: {}
+    services:
+      /talker/describe_parameters:
+      - rcl_interfaces/srv/DescribeParameters
+      /talker/get_parameter_types:
+      - rcl_interfaces/srv/GetParameterTypes
+      /talker/get_parameters:
+      - rcl_interfaces/srv/GetParameters
+      /talker/get_type_description:
+      - type_description_interfaces/srv/GetTypeDescription
+      /talker/list_parameters:
+      - rcl_interfaces/srv/ListParameters
+      /talker/set_parameters:
+      - rcl_interfaces/srv/SetParameters
+      /talker/set_parameters_atomically:
+      - rcl_interfaces/srv/SetParametersAtomically
+    subscribers:
+      /parameter_events:
+      - rcl_interfaces/msg/ParameterEvent
+snapshot_version: 1
+topics:
+  /chatter:
+    publishers:
+      /talker:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+    subscribers:
+      /listener:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: best_effort
+    types:
+    - std_msgs/msg/String
+  /parameter_events:
+    publishers:
+      /listener:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /parameter_blackboard:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /status_talker:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /talker:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+    subscribers:
+      /listener:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /parameter_blackboard:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /status_talker:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /talker:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+    types:
+    - rcl_interfaces/msg/ParameterEvent
+  /robot_status:
+    publishers:
+      /status_talker:
+        deadline: infinite
+        depth: 0
+        durability: volatile
+        history: unknown
+        lifespan: infinite
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+    subscribers: {}
+    types:
+    - std_msgs/msg/String
+  /rosout:
+    publishers:
+      /listener:
+        deadline: infinite
+        depth: 0
+        durability: transient_local
+        history: unknown
+        lifespan: 10s
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /parameter_blackboard:
+        deadline: infinite
+        depth: 0
+        durability: transient_local
+        history: unknown
+        lifespan: 10s
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /status_talker:
+        deadline: infinite
+        depth: 0
+        durability: transient_local
+        history: unknown
+        lifespan: 10s
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+      /talker:
+        deadline: infinite
+        depth: 0
+        durability: transient_local
+        history: unknown
+        lifespan: 10s
+        liveliness: automatic
+        liveliness_lease_duration: infinite
+        reliability: reliable
+    subscribers: {}
+    types:
+    - rcl_interfaces/msg/Log
