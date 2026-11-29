@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ros2-snapshot"
+version = "0.1.0"
+description = "Save a live ROS 2 system (nodes, topics, QoS, parameters) to one YAML file and diff two snapshots."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "fitzyracing1" }]
+requires-python = ">=3.9"
+dependencies = ["PyYAML>=5.3"]
+keywords = ["ros2", "ros", "robotics", "snapshot", "diff", "parameters", "qos"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/fitzyracing1/ros2-snapshot"
+
+[project.scripts]
+ros2-snapshot = "ros2_snapshot.cli:main"
+
+# Optional `ros2 snapshot ...` verb (only used when ros2cli is installed).
+[project.entry-points."ros2cli.command"]
+snapshot = "ros2_snapshot.ros2cli_command:SnapshotCommand"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["ros: needs a sourced ROS 2 environment with demo nodes running"]

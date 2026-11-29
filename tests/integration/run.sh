@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Live integration test. Runs inside a ros:<distro> container (see CI).
+# Starts demo nodes, captures snapshots, changes the system, and checks
+# that save/diff/apply and the `ros2 snapshot` verb behave.
+set -euo pipefail
+
+OUT="${OUT:-$PWD/integration-out}"
+mkdir -p "$OUT"
+export PIP_BREAK_SYSTEM_PACKAGES=1 DEBIAN_FRONTEND=noninteractive
+
+apt-get update -qq
+apt-get install -y -qq "ros-${ROS_DISTRO}-demo-nodes-cpp" "ros-${ROS_DISTRO}-action-tutorials-cpp" \
+  python3-pip python3-pytest python3-yaml >/dev/null
+python3 -m pip install -q --no-deps .
+
+set +u
+# shellcheck disable=SC1090
+source "/opt/ros/${ROS_DISTRO}/setup.bash"
+set -u
+
+echo "== unit tests with rclpy importable =="
+python3 -m pytest -q tests --ignore=tests/integration
+
+LIB="/opt/ros/${ROS_DISTRO}/lib"
+PIDS=()
+start() { "$@" >/dev/null 2>&1 & PIDS+=($!); echo $!; }
+cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; }
+trap cleanup EXIT
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+start "$LIB/demo_nodes_cpp/talker" >/dev/null
+LISTENER=$(start "$LIB/demo_nodes_cpp/listener")
+start "$LIB/demo_nodes_cpp/parameter_blackboard" --ros-args -p robot_speed:=1.0 -p mode:=auto >/dev/null
+start "$LIB/action_tutorials_cpp/fibonacci_action_server" >/dev/null
+sleep 5
+
+echo "== save twice: must be identical =="
+ros2-snapshot save "$OUT/before.yaml"
+ros2-snapshot save "$OUT/before-again.yaml"
+ros2-snapshot diff "$OUT/before.yaml" "$OUT/before-again.yaml" || fail "two captures of an unchanged system differ"
+
+python3 - "$OUT/before.yaml" <<'PY'
+import sys
+from ros2_snapshot.snapshot import load
+s = load(sys.argv[1])
+n = s["nodes"]
+for node in ("/talker", "/listener", "/parameter_blackboard", "/fibonacci_action_server"):
+    assert node in n, f"{node} missing; got {sorted(n)}"
+assert n["/talker"]["publishers"]["/chatter"] == ["std_msgs/msg/String"]
+assert "/chatter" in n["/listener"]["subscribers"]
+assert n["/parameter_blackboard"]["parameters"]["robot_speed"] == 1.0
+assert n["/parameter_blackboard"]["parameters"]["mode"] == "auto"
+assert "/fibonacci" in n["/fibonacci_action_server"]["action_servers"], n["/fibonacci_action_server"]
+qos = s["topics"]["/chatter"]["publishers"]["/talker"]
+assert qos["reliability"] == "reliable", qos
+assert not any(k.startswith("/_") for k in n), "hidden nodes leaked"
+print("snapshot content OK")
+PY
+
+echo "== change the system =="
+kill "$LISTENER"
+start "$LIB/demo_nodes_cpp/listener_best_effort" >/dev/null
+ros2 param set /parameter_blackboard robot_speed 2.5
+ros2 param set /parameter_blackboard mode manual
+sleep 4
+ros2-snapshot save "$OUT/after.yaml"
+
+echo "== diff (expect exit 1) =="
+set +e
+ros2-snapshot diff "$OUT/before.yaml" "$OUT/after.yaml" | tee "$OUT/diff.txt"
+rc=${PIPESTATUS[0]}
+ros2-snapshot diff -f markdown "$OUT/before.yaml" "$OUT/after.yaml" > "$OUT/diff.md"
+ros2-snapshot diff -f json "$OUT/before.yaml" "$OUT/after.yaml" > "$OUT/diff.json"
+set -e
+[ "$rc" = 1 ] || fail "diff exit code was $rc, expected 1"
+grep -q '/parameter_blackboard param robot_speed: 1.0 -> 2.5' "$OUT/diff.txt" || fail "param change not reported"
+grep -q '/parameter_blackboard param mode: "auto" -> "manual"' "$OUT/diff.txt" || fail "string param change not reported"
+grep -q 'best_effort' "$OUT/diff.txt" || fail "QoS / best-effort listener change not reported"
+
+echo "== apply: dry run then execute =="
+ros2-snapshot apply "$OUT/before.yaml" --node /parameter_blackboard | tee "$OUT/apply-dry.txt"
+grep -q 'would set /parameter_blackboard robot_speed: 2.5 -> 1.0' "$OUT/apply-dry.txt" || fail "dry run plan wrong"
+ros2 param get /parameter_blackboard robot_speed | grep -q '2.5' || fail "dry run changed something"
+ros2-snapshot apply "$OUT/before.yaml" --node /parameter_blackboard --execute | tee "$OUT/apply.txt"
+ros2 param get /parameter_blackboard robot_speed | tee /dev/stderr | grep -q '1.0' || fail "apply did not restore robot_speed"
+ros2 param get /parameter_blackboard mode | grep -q 'auto' || fail "apply did not restore mode"
+
+echo "== ros2 verb extension =="
+ros2 snapshot --help >/dev/null || fail "ros2 snapshot verb not registered"
+ros2 snapshot diff "$OUT/before.yaml" "$OUT/before-again.yaml" || fail "ros2 snapshot diff failed"
+
+echo "ALL INTEGRATION CHECKS PASSED"
