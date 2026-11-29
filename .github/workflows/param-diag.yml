@@ -1,0 +1,34 @@
+name: param diag (experiment)
+on:
+  push:
+    branches: [experiments/demo-snapshots]
+    paths: [experiments/param_diag.py, .github/workflows/param-diag.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    name: diag ${{ matrix.demo }} jazzy
+    runs-on: ubuntu-latest
+    container: ros:jazzy
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [nav2, moveit]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          if [ ${{ matrix.demo }} = nav2 ]; then apt-get install -y -qq ros-jazzy-navigation2 ros-jazzy-nav2-bringup >/dev/null; else apt-get install -y -qq ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config ros-jazzy-ros2-control ros-jazzy-ros2-controllers >/dev/null; fi
+          source /opt/ros/jazzy/setup.bash
+          if [ ${{ matrix.demo }} = nav2 ]; then
+            for f in "map odom" "odom base_link" "base_link base_scan"; do set -- $f; ros2 run tf2_ros static_transform_publisher --frame-id $1 --child-frame-id $2 >/dev/null 2>&1 & done
+            ros2 launch nav2_bringup bringup_launch.py use_sim_time:=False map:=/opt/ros/jazzy/share/nav2_bringup/maps/tb3_sandbox.yaml > launch.log 2>&1 &
+            sleep 80; python3 experiments/param_diag.py /collision_monitor /docking_server /controller_server /bt_navigator_navigate_to_pose_rclcpp_node
+          else
+            ros2 launch moveit_resources_panda_moveit_config demo.launch.py > launch.log 2>&1 &
+            sleep 70; python3 experiments/param_diag.py /move_group /move_group/moveit /controller_manager
+          fi
+          grep -iE "get_parameters|Failed to get" launch.log | head
