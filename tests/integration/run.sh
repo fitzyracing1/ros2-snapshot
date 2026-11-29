@@ -31,6 +31,30 @@ cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; }
 trap cleanup EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+# Make sure the demo system is really in the expected state before capturing,
+# so a slow-starting demo process is not mistaken for a ros2-snapshot bug.
+wait_nodes() {
+  local i list missing
+  for i in $(seq 1 30); do
+    list=$(ros2 node list --no-daemon --spin-time 1 2>/dev/null || true)
+    missing=""
+    for n in "$@"; do grep -qx -- "$n" <<<"$list" || missing="$missing $n"; done
+    [ -z "$missing" ] && { echo "nodes up: $*"; return 0; }
+    sleep 1
+  done
+  echo "nodes still missing:$missing; ros2 node list saw:" >&2; echo "$list" >&2; return 1
+}
+wait_gone() {
+  local i list
+  for i in $(seq 1 30); do
+    list=$(ros2 node list --no-daemon --spin-time 1 2>/dev/null || true)
+    local still=""
+    for n in "$@"; do grep -qx -- "$n" <<<"$list" && still="$still $n"; done
+    [ -z "$still" ] && { echo "nodes gone: $*"; return 0; }
+    sleep 1
+  done
+  echo "nodes still present:$still" >&2; return 1
+}
 # `ros2 param` sometimes reports "Node not found" while the CLI daemon's graph
 # cache catches up; retry a few times.
 param() {
@@ -48,7 +72,7 @@ start "$LIB/demo_nodes_cpp/talker" >/dev/null
 LISTENER=$(start "$LIB/demo_nodes_cpp/listener")
 start "$LIB/demo_nodes_cpp/parameter_blackboard" --ros-args -p robot_speed:=1.0 -p mode:=auto >/dev/null
 FIB=$(start "$LIB/action_tutorials_cpp/fibonacci_action_server")
-sleep 5
+wait_nodes /talker /listener /parameter_blackboard /fibonacci_action_server
 
 echo "== save twice: must be identical =="
 ros2-snapshot save "$OUT/before.yaml"
@@ -74,13 +98,13 @@ print("snapshot content OK")
 PY
 
 echo "== change the system =="
-kill "$LISTENER"
+kill "$LISTENER" "$FIB"
+wait_gone /listener /fibonacci_action_server
 start "$LIB/demo_nodes_cpp/listener_best_effort" >/dev/null
-kill "$FIB"
 start "$LIB/demo_nodes_cpp/talker" --ros-args -r __node:=status_talker -r chatter:=robot_status >/dev/null
 param set /parameter_blackboard robot_speed 2.5
 param set /parameter_blackboard mode manual
-sleep 4
+wait_nodes /talker /listener /parameter_blackboard /status_talker
 ros2-snapshot save "$OUT/after.yaml"
 
 echo "== diff (expect exit 1) =="
