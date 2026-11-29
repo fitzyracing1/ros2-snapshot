@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import math
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
@@ -35,6 +36,25 @@ def fmt_value(value: Any) -> str:
     if value is None:
         return "null"
     return json.dumps(value, sort_keys=True, ensure_ascii=False)
+
+
+def same_value(a: Any, b: Any) -> bool:
+    """Parameter equality that treats NaN as equal to NaN and keeps types strict.
+
+    ``float('nan') != float('nan')`` in Python, so a snapshot of a node with a
+    NaN parameter (common for "unset" joint limits) would otherwise always
+    differ from itself. Types must match too, so ``1`` vs ``1.0`` or ``True``
+    vs ``1`` are still reported (ROS parameters are strongly typed).
+    """
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, float):
+        return a == b or (math.isnan(a) and math.isnan(b))
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(same_value(x, y) for x, y in zip(a, b))
+    if isinstance(a, Mapping):
+        return set(a) == set(b) and all(same_value(a[k], b[k]) for k in a)
+    return a == b
 
 
 def _types(types: Sequence[str]) -> str:
@@ -120,7 +140,7 @@ def _diff_params(node: str, pa: Optional[Mapping[str, Any]], pb: Optional[Mappin
             yield Change("parameter", "added", path, f"{node} param {key} added = {fmt_value(new)}", None, new)
         elif new is _MISSING:
             yield Change("parameter", "removed", path, f"{node} param {key} removed (was {fmt_value(old)})", old, None)
-        elif old != new or type(old) is not type(new):
+        elif not same_value(old, new):
             yield Change("parameter", "changed", path, f"{node} param {key}: {fmt_value(old)} -> {fmt_value(new)}", old, new)
 
 

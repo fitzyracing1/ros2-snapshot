@@ -119,3 +119,32 @@ def test_formatters(snap, snap2):
 def test_markdown_escapes_pipes(snap, snap2):
     snap2["nodes"]["/talker"]["parameters"]["frame_id"] = "a|b"
     assert "a\\|b" in format_markdown(diff(snap, snap2))
+
+
+def test_nan_params_are_not_reported_as_changed(snap, snap2):
+    nan = float("nan")
+    snap["nodes"]["/talker"]["parameters"]["limit"] = nan
+    snap2["nodes"]["/talker"]["parameters"]["limit"] = float("nan")
+    snap["nodes"]["/talker"]["parameters"]["limits"] = [1.0, nan]
+    snap2["nodes"]["/talker"]["parameters"]["limits"] = [1.0, float("nan")]
+    assert diff(snap, snap2).identical
+
+
+def test_nan_survives_yaml_round_trip(snap):
+    from ros2_snapshot.snapshot import dumps, loads
+
+    snap["nodes"]["/talker"]["parameters"]["limit"] = float("nan")
+    text = dumps(snap)
+    assert "limit: .nan" in text
+    assert dumps(loads(text)) == text
+    assert diff(snap, loads(text)).identical
+
+
+def test_nan_vs_number_and_type_changes_still_reported(snap, snap2):
+    snap["nodes"]["/talker"]["parameters"]["limit"] = float("nan")
+    snap2["nodes"]["/talker"]["parameters"]["limit"] = 1.0
+    snap["nodes"]["/talker"]["parameters"]["ints"] = [1, 2]
+    snap2["nodes"]["/talker"]["parameters"]["ints"] = [1, 2.0]
+    msgs = messages(diff(snap, snap2))
+    assert "/talker param limit: NaN -> 1.0" in msgs
+    assert "/talker param ints: [1, 2] -> [1, 2.0]" in msgs

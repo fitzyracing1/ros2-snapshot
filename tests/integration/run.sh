@@ -72,7 +72,8 @@ start "$LIB/demo_nodes_cpp/talker" >/dev/null
 LISTENER=$(start "$LIB/demo_nodes_cpp/listener")
 start "$LIB/demo_nodes_cpp/parameter_blackboard" --ros-args -p robot_speed:=1.0 -p mode:=auto >/dev/null
 FIB=$(start "$LIB/action_tutorials_cpp/fibonacci_action_server")
-wait_nodes /talker /listener /parameter_blackboard /fibonacci_action_server
+start python3 "$(dirname "$0")/uninit_param_node.py" >/dev/null
+wait_nodes /talker /listener /parameter_blackboard /fibonacci_action_server /uninit_params
 
 echo "== save twice: must be identical =="
 ros2-snapshot save "$OUT/before.yaml"
@@ -94,6 +95,10 @@ assert "/fibonacci" in n["/fibonacci_action_server"]["action_servers"], n["/fibo
 qos = s["topics"]["/chatter"]["publishers"]["/talker"]
 assert qos["reliability"] == "reliable", qos
 assert not any(k.startswith("/_") for k in n), "hidden nodes leaked"
+u = n["/uninit_params"]["parameters"]
+assert u is not None, "an uninitialized parameter made the whole node unreadable"
+assert u["speed"] == 1.5 and u.get("needs_value") is None, u
+assert u["limit"] != u["limit"], u  # NaN; 'save twice' above proves it does not diff
 print("snapshot content OK")
 PY
 
@@ -104,7 +109,7 @@ start "$LIB/demo_nodes_cpp/listener_best_effort" >/dev/null
 start "$LIB/demo_nodes_cpp/talker" --ros-args -r __node:=status_talker -r chatter:=robot_status >/dev/null
 param set /parameter_blackboard robot_speed 2.5
 param set /parameter_blackboard mode manual
-wait_nodes /talker /listener /parameter_blackboard /status_talker
+wait_nodes /talker /listener /parameter_blackboard /status_talker /uninit_params
 ros2-snapshot save "$OUT/after.yaml"
 
 echo "== diff (expect exit 1) =="

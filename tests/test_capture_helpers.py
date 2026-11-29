@@ -1,7 +1,7 @@
 import enum
 from types import SimpleNamespace
 
-from ros2_snapshot.capture import duration_to_value, fqn, is_hidden, parameter_value_to_python, qos_to_dict
+from ros2_snapshot.capture import duration_to_value, fetch_values, fqn, is_hidden, parameter_value_to_python, qos_to_dict
 
 
 def test_is_hidden_and_fqn():
@@ -60,3 +60,40 @@ def test_qos_to_dict():
     assert d["depth"] == 10
     assert d["deadline"] == "infinite"
     assert d["liveliness_lease_duration"] == "1s"
+
+
+def _dv(x):
+    return SimpleNamespace(type=3, double_value=x)
+
+
+def test_fetch_values_single_call_when_all_readable():
+    calls = []
+
+    def get(batch):
+        calls.append(list(batch))
+        return [_dv(float(i)) for i, _ in enumerate(batch)]
+
+    assert fetch_values(["a", "b", "c"], get) == {"a": 0.0, "b": 1.0, "c": 2.0}
+    assert calls == [["a", "b", "c"]]
+
+
+def test_fetch_values_isolates_uninitialized_params():
+    # rclpp returns an empty response if *any* requested name is unreadable
+    # (Jazzy: declared-but-uninitialized parameters), so bisect around it.
+    bad = {"docks", "joint.max_position"}
+    values = {n: float(i) for i, n in enumerate("abcdefgh")}
+
+    def get(batch):
+        if bad & set(batch):
+            return []
+        return [_dv(values[n]) for n in batch]
+
+    names = sorted(list(values) + list(bad))
+    got = fetch_values(names, get)
+    assert got["docks"] is None and got["joint.max_position"] is None
+    assert {k: v for k, v in got.items() if k not in bad} == values
+
+
+def test_fetch_values_none_when_nothing_readable():
+    assert fetch_values(["a", "b"], lambda batch: None) is None
+    assert fetch_values([], lambda batch: []) is None

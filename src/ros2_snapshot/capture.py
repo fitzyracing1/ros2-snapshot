@@ -10,7 +10,7 @@ import datetime as _dt
 import os
 import socket
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import __version__
 from .snapshot import SNAPSHOT_VERSION, normalize
@@ -101,6 +101,46 @@ def parameter_value_to_python(value: Any) -> Any:
     if t == 9:
         return [str(v) for v in value.string_array_value]
     return None  # PARAMETER_NOT_SET
+
+
+def fetch_values(names: List[str], get: Callable[[List[str]], Optional[List[Any]]]) -> Optional[Dict[str, Any]]:
+    """Read parameter values, isolating the ones a node refuses to return.
+
+    ``get(names)`` performs one ``get_parameters`` call and returns the list of
+    ``ParameterValue`` messages, or ``None`` if the call failed or returned the
+    wrong number of values.
+
+    rclcpp answers a ``get_parameters`` request with an *empty* response if any
+    requested name cannot be read. Since Jazzy that happens for parameters
+    declared with a type but no default value ("uninitialized", e.g. MoveIt's
+    ``joint_limits.*.max_position`` or Nav2's ``docks``), so one such parameter
+    made every parameter of the node unreadable. We first ask for everything at
+    once (one round trip in the common case), then bisect failing batches; a
+    single name that still fails is recorded as ``None`` (not set). Returns
+    ``None`` only if no value at all could be read.
+    """
+    out: Dict[str, Any] = {}
+    any_ok = False
+
+    def visit(batch: List[str]) -> None:
+        nonlocal any_ok
+        if not batch:
+            return
+        values = get(batch)
+        if values is not None and len(values) == len(batch):
+            any_ok = True
+            for n, v in zip(batch, values):
+                out[n] = parameter_value_to_python(v)
+            return
+        if len(batch) == 1:
+            out[batch[0]] = None
+            return
+        mid = len(batch) // 2
+        visit(batch[:mid])
+        visit(batch[mid:])
+
+    visit(list(names))
+    return out if any_ok else None
 
 
 class LiveGraph:
@@ -238,12 +278,13 @@ class LiveGraph:
         names = sorted(set(listed.result.names))
         if not names:
             return {}
-        req = GetParameters.Request()
-        req.names = names
-        got = self._call(GetParameters, get_srv, req)
-        if got is None or len(got.values) != len(names):
-            return None
-        return {n: parameter_value_to_python(v) for n, v in zip(names, got.values)}
+        def get(batch: List[str]) -> Optional[List[Any]]:
+            req = GetParameters.Request()
+            req.names = batch
+            got = self._call(GetParameters, get_srv, req)
+            return None if got is None else list(got.values)
+
+        return fetch_values(names, get)
 
     def live_parameters(self) -> Dict[str, Optional[Dict[str, Any]]]:
         """Current parameters of every running node (None where unreadable)."""
