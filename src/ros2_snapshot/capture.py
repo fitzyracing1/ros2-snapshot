@@ -214,6 +214,22 @@ class LiveGraph:
             if now - start >= wait and others and now - changed_at >= self.stable_for:
                 return
 
+    def wait_for_nodes(self, names: List[str], timeout: float) -> List[str]:
+        """Keep discovering until every node in ``names`` is visible (or ``timeout``).
+
+        Returns the names still missing. The generic settle step stops as soon
+        as the graph looks stable, which can be before a busy system has been
+        fully discovered; ``apply`` uses this to avoid reporting a running
+        node as "not running".
+        """
+        deadline = time.monotonic() + timeout
+        while True:
+            live = {full for full, _, _ in self.nodes()}
+            missing = [n for n in names if n not in live]
+            if not missing or time.monotonic() >= deadline:
+                return missing
+            self.rclpy.spin_once(self.node, timeout_sec=0.1)
+
     # -- graph queries ---------------------------------------------------
     def _visible(self, name: str) -> bool:
         return self.include_hidden or not is_hidden(name)

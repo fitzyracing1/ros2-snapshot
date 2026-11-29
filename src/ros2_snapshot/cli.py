@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import sys
 from typing import List, Optional
 
@@ -104,6 +105,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR
     with graph:
+        wanted = [n for n in snap["nodes"] if not args.node or any(fnmatch.fnmatchcase(n, pat) for pat in args.node)]
+        graph.wait_for_nodes(wanted, args.max_wait)
         live = graph.live_parameters()
         items = plan(snap["nodes"], live, nodes=args.node, ignore=args.ignore)
         to_set = [i for i in items if i.status == SET]
