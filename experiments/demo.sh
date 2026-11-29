@@ -5,7 +5,7 @@ DEMO="$1"; OUT="${OUT:-$PWD/out}"; mkdir -p "$OUT"
 export PIP_BREAK_SYSTEM_PACKAGES=1 DEBIAN_FRONTEND=noninteractive
 D="$ROS_DISTRO"
 apt-get update -qq
-COMMON="python3-pip xvfb mesa-utils libgl1-mesa-dri"
+COMMON="git python3-pip xvfb mesa-utils libgl1-mesa-dri"
 if [ "$DEMO" = nav2 ]; then
   PKGS="ros-$D-navigation2 ros-$D-nav2-bringup"
 else
@@ -13,7 +13,7 @@ else
 fi
 apt-get install -y -qq $COMMON $PKGS >"$OUT/apt.log" 2>&1 || { tail -50 "$OUT/apt.log"; exit 1; }
 [ "$D" = humble ] && python3 -m pip install -q -U pip
-python3 -m pip install -q ros2-snapshot==0.1.0
+python3 -m pip install -q "git+https://github.com/fitzyracing1/ros2-snapshot@fix/param-nan-and-unreadable"
 dpkg -l | grep -E "ros-$D-(nav2|navigation2|moveit|turtlebot3|ros2-control|controller)" | awk '{print $2, $3}' > "$OUT/versions.txt"
 set +u; source /opt/ros/$D/setup.bash
 export TURTLEBOT3_MODEL=waffle LIBGL_ALWAYS_SOFTWARE=1
