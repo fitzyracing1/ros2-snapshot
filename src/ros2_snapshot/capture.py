@@ -152,7 +152,7 @@ class LiveGraph:
         wait: float = 2.0,
         include_hidden: bool = False,
         max_wait: float = 15.0,
-        stable_for: float = 1.5,
+        stable_for: float = 3.0,
     ):
         self.rclpy = _import_rclpy()
         self.timeout = timeout
