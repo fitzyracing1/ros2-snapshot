@@ -31,6 +31,18 @@ cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; }
 trap cleanup EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+# `ros2 param` sometimes reports "Node not found" while the CLI daemon's graph
+# cache catches up; retry a few times.
+param() {
+  local i out
+  for i in 1 2 3 4 5; do
+    if out=$(ros2 param "$@" 2>&1) && ! grep -q "Node not found" <<<"$out"; then
+      echo "$out"; return 0
+    fi
+    sleep 1
+  done
+  echo "$out" >&2; return 1
+}
 
 start "$LIB/demo_nodes_cpp/talker" >/dev/null
 LISTENER=$(start "$LIB/demo_nodes_cpp/listener")
@@ -64,8 +76,8 @@ PY
 echo "== change the system =="
 kill "$LISTENER"
 start "$LIB/demo_nodes_cpp/listener_best_effort" >/dev/null
-ros2 param set /parameter_blackboard robot_speed 2.5
-ros2 param set /parameter_blackboard mode manual
+param set /parameter_blackboard robot_speed 2.5
+param set /parameter_blackboard mode manual
 sleep 4
 ros2-snapshot save "$OUT/after.yaml"
 
@@ -84,10 +96,10 @@ grep -q 'best_effort' "$OUT/diff.txt" || fail "QoS / best-effort listener change
 echo "== apply: dry run then execute =="
 ros2-snapshot apply "$OUT/before.yaml" --node /parameter_blackboard | tee "$OUT/apply-dry.txt"
 grep -q 'would set /parameter_blackboard robot_speed: 2.5 -> 1.0' "$OUT/apply-dry.txt" || fail "dry run plan wrong"
-ros2 param get /parameter_blackboard robot_speed | grep -q '2.5' || fail "dry run changed something"
+param get /parameter_blackboard robot_speed | grep -q '2.5' || fail "dry run changed something"
 ros2-snapshot apply "$OUT/before.yaml" --node /parameter_blackboard --execute | tee "$OUT/apply.txt"
-ros2 param get /parameter_blackboard robot_speed | tee /dev/stderr | grep -q '1.0' || fail "apply did not restore robot_speed"
-ros2 param get /parameter_blackboard mode | grep -q 'auto' || fail "apply did not restore mode"
+param get /parameter_blackboard robot_speed | tee /dev/stderr | grep -q '1.0' || fail "apply did not restore robot_speed"
+param get /parameter_blackboard mode | grep -q 'auto' || fail "apply did not restore mode"
 
 echo "== ros2 verb extension =="
 ros2 snapshot --help >/dev/null || fail "ros2 snapshot verb not registered"
