@@ -106,9 +106,18 @@ def parameter_value_to_python(value: Any) -> Any:
 class LiveGraph:
     """Thin wrapper around a private rclpy node used to inspect the graph."""
 
-    def __init__(self, timeout: float = 5.0, wait: float = 2.0, include_hidden: bool = False):
+    def __init__(
+        self,
+        timeout: float = 5.0,
+        wait: float = 2.0,
+        include_hidden: bool = False,
+        max_wait: float = 15.0,
+        stable_for: float = 1.5,
+    ):
         self.rclpy = _import_rclpy()
         self.timeout = timeout
+        self.max_wait = max(max_wait, wait)
+        self.stable_for = stable_for
         self.include_hidden = include_hidden
         self._own_context = not self.rclpy.ok()
         if self._own_context:
@@ -130,15 +139,40 @@ class LiveGraph:
     def __exit__(self, *exc: Any) -> None:
         self.close()
 
+    def _graph_signature(self) -> Tuple:
+        n = self.node
+        nodes = tuple(sorted(n.get_node_names_and_namespaces()))
+        topics = []
+        for topic, _types in sorted(n.get_topic_names_and_types()):
+            try:
+                topics.append((topic, n.count_publishers(topic), n.count_subscribers(topic)))
+            except Exception:
+                topics.append((topic, -1, -1))
+        return nodes, tuple(topics)
+
     def _settle(self, wait: float) -> None:
         """Give DDS discovery time to fill the graph cache.
 
-        Discovery is asynchronous and an empty graph looks "stable", so we
-        always spin for the full ``wait`` before reading the graph.
+        Discovery is asynchronous, so we spin for at least ``wait`` seconds and
+        then keep going until the graph (nodes, topics and endpoint counts) has
+        not changed for ``self.stable_for`` seconds, or ``self.max_wait`` is
+        reached. An empty graph is never considered settled before max_wait.
         """
-        deadline = time.monotonic() + max(wait, 0.0)
-        while time.monotonic() < deadline:
+        start = time.monotonic()
+        last: Optional[Tuple] = None
+        changed_at = start
+        while True:
             self.rclpy.spin_once(self.node, timeout_sec=0.1)
+            now = time.monotonic()
+            sig = self._graph_signature()
+            if sig != last:
+                last, changed_at = sig, now
+            own = self.node.get_fully_qualified_name()
+            others = [x for x in sig[0] if fqn(x[0], x[1]) != own and self._visible(fqn(x[0], x[1]))]
+            if now - start >= self.max_wait:
+                return
+            if now - start >= wait and others and now - changed_at >= self.stable_for:
+                return
 
     # -- graph queries ---------------------------------------------------
     def _visible(self, name: str) -> bool:
@@ -292,6 +326,7 @@ def capture(
     wait: float = 2.0,
     include_hidden: bool = False,
     with_params: bool = True,
+    max_wait: float = 15.0,
 ) -> Dict[str, Any]:
-    with LiveGraph(timeout=timeout, wait=wait, include_hidden=include_hidden) as graph:
+    with LiveGraph(timeout=timeout, wait=wait, include_hidden=include_hidden, max_wait=max_wait) as graph:
         return graph.snapshot(with_params=with_params)

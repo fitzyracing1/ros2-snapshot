@@ -21,7 +21,8 @@ def add_subcommands(parser: argparse.ArgumentParser) -> None:
 
     p = sub.add_parser("save", help="capture the live ROS 2 system into a YAML snapshot")
     p.add_argument("output", help="snapshot file to write ('-' for stdout)")
-    p.add_argument("--wait", type=float, default=2.0, help="seconds to let discovery settle (default 2)")
+    p.add_argument("--wait", type=float, default=2.0, help="minimum seconds to let discovery run (default 2)")
+    p.add_argument("--max-wait", type=float, default=15.0, help="give up waiting for the graph to stop changing after this many seconds (default 15)")
     p.add_argument("--timeout", type=float, default=5.0, help="per-node parameter service timeout (default 5)")
     p.add_argument("--include-hidden", action="store_true", help="include hidden nodes/topics (names starting with _)")
     p.add_argument("--no-params", action="store_true", help="skip reading parameters")
@@ -46,6 +47,7 @@ def add_subcommands(parser: argparse.ArgumentParser) -> None:
     p.add_argument("--node", action="append", default=[], metavar="GLOB", help="only these nodes (repeatable)")
     p.add_argument("--ignore", action="append", default=[], metavar="NODE:PARAM", help="skip matching params, e.g. '*:use_sim_time'")
     p.add_argument("--wait", type=float, default=2.0)
+    p.add_argument("--max-wait", type=float, default=15.0)
     p.add_argument("--timeout", type=float, default=5.0)
     p.set_defaults(func=cmd_apply)
 
@@ -64,7 +66,7 @@ def cmd_save(args: argparse.Namespace) -> int:
     from .capture import RosUnavailableError, capture
 
     try:
-        snap = capture(timeout=args.timeout, wait=args.wait, include_hidden=args.include_hidden, with_params=not args.no_params)
+        snap = capture(timeout=args.timeout, wait=args.wait, include_hidden=args.include_hidden, with_params=not args.no_params, max_wait=args.max_wait)
     except RosUnavailableError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR
@@ -97,7 +99,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR
     try:
-        graph = LiveGraph(timeout=args.timeout, wait=args.wait, include_hidden=True)
+        graph = LiveGraph(timeout=args.timeout, wait=args.wait, include_hidden=True, max_wait=args.max_wait)
     except RosUnavailableError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR
