@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from .snapshot import NODE_SECTIONS, normalize
@@ -49,7 +49,6 @@ class Change:
     message: str  # plain-English description
     old: Any = None
     new: Any = None
-    details: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

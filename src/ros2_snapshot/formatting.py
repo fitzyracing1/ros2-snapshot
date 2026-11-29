@@ -8,6 +8,13 @@ from typing import Any, Dict
 from .diff import CATEGORIES, DiffResult
 
 _MARK = {"added": "+", "removed": "-", "changed": "~"}
+_NOUNS = {
+    "node": ("node", "nodes"),
+    "parameter": ("parameter", "parameters"),
+    "connection": ("connection", "connections"),
+    "topic": ("topic", "topics"),
+    "qos": ("QoS setting", "QoS settings"),
+}
 
 
 def _describe(meta: Dict[str, Any]) -> str:
@@ -25,8 +32,7 @@ def _summary_line(result: DiffResult) -> str:
     if result.identical:
         return "No differences."
     counts = result.summary()
-    labels = dict(CATEGORIES)
-    parts = [f"{n} {labels.get(cat, cat).lower()}" for cat, n in counts.items()]
+    parts = [f"{n} {_NOUNS.get(cat, (cat, cat))[0 if n == 1 else 1]}" for cat, n in counts.items()]
     total = len(result.changes)
     return f"{total} difference{'s' if total != 1 else ''}: " + ", ".join(parts) + "."
 
@@ -62,7 +68,7 @@ def format_markdown(result: DiffResult, a_name: str = "a", b_name: str = "b") ->
         if not items:
             continue
         lines += ["", f"### {heading}", ""]
-        lines.extend("- " + _MARK.get(c.action, "*") + " " + c.message.replace("|", "\\|") for c in items)
+        lines.extend("- `" + _MARK.get(c.action, "*") + "` " + c.message.replace("|", "\\|") for c in items)
     return "\n".join(lines) + "\n"
 
 

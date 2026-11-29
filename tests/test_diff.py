@@ -102,7 +102,7 @@ def test_formatters(snap, snap2):
     res = diff(snap, snap2)
     text = format_text(res, "a.yaml", "b.yaml")
     assert "Parameters:\n  ~ /talker param rate: 1.0 -> 2.0" in text
-    assert text.rstrip().endswith("1 difference: 1 parameters.")
+    assert text.rstrip().endswith("1 difference: 1 parameter.")
     assert "before: a.yaml (jazzy on robot at 2026-11-28T09:00:00Z)" in text
 
     data = json.loads(format_json(res, "a.yaml", "b.yaml"))
@@ -113,7 +113,7 @@ def test_formatters(snap, snap2):
 
     md = format_markdown(res, "a.yaml", "b.yaml")
     assert md.startswith("## ros2-snapshot diff")
-    assert "### Parameters" in md and "- ~ /talker param rate: 1.0 -> 2.0" in md
+    assert "### Parameters" in md and "- `~` /talker param rate: 1.0 -> 2.0" in md
 
 
 def test_markdown_escapes_pipes(snap, snap2):
