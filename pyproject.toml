@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,16 +7,27 @@ name = "ros2-snapshot"
 version = "0.1.0"
 description = "Save a live ROS 2 system (nodes, topics, QoS, parameters) to one YAML file and diff two snapshots."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "fitzyracing1" }]
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=5.3"]
 keywords = ["ros2", "ros", "robotics", "snapshot", "diff", "parameters", "qos"]
 classifiers = [
-  "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: MIT License",
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
   "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering",
+  "Topic :: Software Development :: Debuggers",
+  "Topic :: System :: Monitoring",
 ]
 
 [project.optional-dependencies]
@@ -24,6 +35,9 @@ test = ["pytest>=7"]
 
 [project.urls]
 Homepage = "https://github.com/fitzyracing1/ros2-snapshot"
+Repository = "https://github.com/fitzyracing1/ros2-snapshot"
+Issues = "https://github.com/fitzyracing1/ros2-snapshot/issues"
+Documentation = "https://github.com/fitzyracing1/ros2-snapshot#readme"
 
 [project.scripts]
 ros2-snapshot = "ros2_snapshot.cli:main"
