@@ -9,7 +9,7 @@ import fnmatch
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from .diff import fmt_value
+from .diff import fmt_value, same_value
 
 # Plan statuses
 SET = "set"  # live value differs; will be set
@@ -72,7 +72,7 @@ def plan(
                 continue
             if name not in live:
                 items.append(PlanItem(node, name, NOT_ON_NODE, None, target))
-            elif live[name] == target and type(live[name]) is type(target):
+            elif same_value(live[name], target):
                 items.append(PlanItem(node, name, SAME, live[name], target))
             else:
                 items.append(PlanItem(node, name, SET, live[name], target))

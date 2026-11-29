@@ -21,3 +21,9 @@ def test_plan_node_missing_and_filters(snap):
     assert [(i.name, i.status) for i in items] == [("frame_id", SAME), ("rate", SET)]
     items = plan(snap["nodes"], {}, nodes=["/listener"])
     assert [(i.node, i.status) for i in items] == [("/listener", NODE_MISSING)]
+
+
+def test_plan_nan_is_same():
+    nodes = {"/arm": {"parameters": {"k": float("nan"), "unset": None}}}
+    items = plan(nodes, {"/arm": {"k": float("nan"), "unset": None}})
+    assert [(i.name, i.status) for i in items] == [("k", SAME)]
